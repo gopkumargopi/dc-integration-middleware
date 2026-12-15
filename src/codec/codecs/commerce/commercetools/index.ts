@@ -226,8 +226,8 @@ const isUuid = (value: string) =>
 const formatFilterValues = (values: string, quoteValues: boolean) =>
 	quoteValues ? quoteProductIdString(values) : values
 
-type ProductPage = {
-	data: CTProduct[]
+type CommercetoolsPage<T> = {
+	data: T[]
 	total: number
 }
 
@@ -239,7 +239,7 @@ const addPageParameters = (url: string, offset: number, limit: number): string =
 }
 
 const paginateProducts = async (
-	requestPage: (page: number, pageSize: number) => Promise<ProductPage>,
+	requestPage: (page: number, pageSize: number) => Promise<CommercetoolsPage<CTProduct>>,
 	args: GetProductsArgs
 ): Promise<CTProduct[]> => {
 	const pageSize = Number(args.pageSize ?? 20)
@@ -283,7 +283,7 @@ export class CommercetoolsCodec extends CommerceCodec {
 
 	getPage = getPageByQuery('offset', 'limit', 'total', 'results')
 
-	getProductPage = (url: string) => async (page: number, pageSize: number): Promise<ProductPage> => {
+	getLimitedPage = <T>(url: string) => async (page: number, pageSize: number): Promise<CommercetoolsPage<T>> => {
 		const offset = page * pageSize
 		const remaining = Math.max(entityLimit - offset, 0)
 
@@ -328,7 +328,10 @@ export class CommercetoolsCodec extends CommerceCodec {
 	 * @inheritdoc
 	 */
 	async cacheCategoryTree(): Promise<void> {
-		const categories: CTCategory[] = (await paginate<CTCategory>(this.getPage(this.rest, '/categories'), 500)).result
+		const categories = (await paginate<CTCategory>(
+			this.getLimitedPage<CTCategory>('/categories'),
+			500
+		)).result
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const args = this.config as any
 		const rootCats: string[] = categories
@@ -362,7 +365,7 @@ export class CommercetoolsCodec extends CommerceCodec {
 			const filterValues = formatFilterValues(lookupIdentifiers.join(','), resolvedIdentifier.quoteValues)
 			const foundProducts = lookupIdentifiers.length > 0 ?
 				await paginateProducts(
-					this.getProductPage(`/product-projections/search?filter=${resolvedIdentifier.filter}:${filterValues}`),
+					this.getLimitedPage<CTProduct>(`/product-projections/search?filter=${resolvedIdentifier.filter}:${filterValues}`),
 					args
 				) :
 				[]
@@ -377,7 +380,7 @@ export class CommercetoolsCodec extends CommerceCodec {
 
 			if (missingLegacyIds.length > 0) {
 				const legacyProducts = await paginateProducts(
-					this.getProductPage(`/product-projections/search?filter=id:${quoteProductIdString(missingLegacyIds.join(','))}`),
+					this.getLimitedPage<CTProduct>(`/product-projections/search?filter=id:${quoteProductIdString(missingLegacyIds.join(','))}`),
 					args
 				)
 
@@ -387,12 +390,12 @@ export class CommercetoolsCodec extends CommerceCodec {
 			}
 		} else if (args.keyword) {
 			products = await paginateProducts(
-				this.getProductPage(`/product-projections/search?text.en="${args.keyword}"`),
+				this.getLimitedPage<CTProduct>(`/product-projections/search?text.en="${args.keyword}"`),
 				args
 			)
 		} else if (args.category) {
 			products = await paginateProducts(
-				this.getProductPage(`/product-projections/search?filter=categories.id: subtree("${args.category.id}")`),
+				this.getLimitedPage<CTProduct>(`/product-projections/search?filter=categories.id: subtree("${args.category.id}")`),
 				args
 			)
 		} else {

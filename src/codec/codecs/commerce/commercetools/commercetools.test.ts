@@ -297,6 +297,21 @@ describe('commercetools integration', function() {
 		})
 	})
 
+	test('category pagination does not request offsets at the entity limit', async () => {
+		const api = codec as CommercetoolsCodec
+		const restGet = jest.fn()
+		api.rest = {
+			...api.rest,
+			get: restGet
+		}
+
+		await expect(api.getLimitedPage('/categories')(20, 500)).resolves.toEqual({
+			data: [],
+			total: 10000
+		})
+		expect(restGet).not.toHaveBeenCalled()
+	})
+
 	test('getProducts paginated (category)', async () => {
 		const args = {
 			category: {
