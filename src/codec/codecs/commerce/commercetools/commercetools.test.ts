@@ -88,6 +88,48 @@ const graphQlResponse = (request: AxiosRequestConfig) => {
 	}
 
 	if (variables.userQuery || variables.query?.exact?.field === 'categoriesSubTree') {
+		if (variables.userQuery?.value === 'Null asset description') {
+			const matchedProducts = Array.from({ length: 3 }).map((_, index) =>
+				ctoolsGraphQlProduct(`before-null-${index}`)
+			)
+			const product = ctoolsGraphQlProduct('155e6a5b-41e3-4ff8-8305-c89a06afe2a5')
+			const productWithNullAssetDescription = {
+				...product,
+				masterData: {
+					...product.masterData,
+					current: {
+						...product.masterData.current,
+						masterVariant: {
+							...product.masterData.current.masterVariant,
+							assets: [{
+								id: 'asset-without-description',
+								tags: [],
+								nameAllLocales: [{ locale: 'en', value: 'Asset without description' }],
+								descriptionAllLocales: null,
+								sources: []
+							}]
+						}
+					}
+				}
+			}
+
+			return {
+				data: {
+					data: {
+						productsSearch: {
+							total: 4,
+							offset: variables.offset,
+							limit: variables.limit,
+							results: [...matchedProducts, productWithNullAssetDescription].map(result => ({
+								id: result.id,
+								product: result
+							}))
+						}
+					}
+				}
+			}
+		}
+
 		const isMany = variables.userQuery?.value === 'Many' ||
 			variables.query?.exact?.value === 'many-category'
 		const total = isMany ? 15000 : 30
@@ -326,6 +368,15 @@ describe('commercetools integration', function() {
 				value: 'men-id'
 			}
 		})
+	})
+
+	test('normalizes Product Search assets with a null description', async () => {
+		const products = await codec.getProducts({ keyword: 'Null asset description' })
+
+		expect(products).toHaveLength(4)
+		expect(products[3]).toEqual(expect.objectContaining({
+			id: '155e6a5b-41e3-4ff8-8305-c89a06afe2a5'
+		}))
 	})
 
 	test('uses Product Search pagination and caps requests at 100 results', async () => {

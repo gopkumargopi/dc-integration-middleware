@@ -42,7 +42,7 @@ type GraphQlAsset = {
 	key?: string
 	tags: string[]
 	nameAllLocales: GraphQlLocalizedString[]
-	descriptionAllLocales?: GraphQlLocalizedString[]
+	descriptionAllLocales?: GraphQlLocalizedString[] | null
 	sources: unknown[]
 }
 
@@ -152,7 +152,7 @@ const fromGraphQlVariant = (variant: GraphQlVariant): CTVariant => ({
 		...(asset.key !== undefined ? { key: asset.key } : {}),
 		tags: asset.tags,
 		name: localizedObject(asset.nameAllLocales),
-		...(asset.descriptionAllLocales !== undefined ? {
+		...(asset.descriptionAllLocales != null ? {
 			description: localizedObject(asset.descriptionAllLocales)
 		} : {}),
 		sources: asset.sources
