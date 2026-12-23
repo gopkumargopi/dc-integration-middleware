@@ -98,6 +98,49 @@ export const ctoolsProduct = (id: string) => ({
 	lastModifiedAt: '2021-11-17T18:06:30.189Z',
 })
 
+export const ctoolsGraphQlProduct = (
+	id: string,
+	options: {
+		key?: string
+		variantId?: number
+		variantKey?: string
+		sku?: string
+	} = {}
+) => {
+	const product = ctoolsProduct(id)
+	const variant = {
+		...product.masterVariant,
+		id: options.variantId ?? product.masterVariant.id,
+		key: options.variantKey ?? product.masterVariant.key,
+		sku: options.sku ?? product.masterVariant.sku,
+		attributes: product.masterVariant.attributes,
+	}
+
+	return {
+		id,
+		key: options.key ?? product.key,
+		version: product.version,
+		createdAt: product.createdAt,
+		lastModifiedAt: product.lastModifiedAt,
+		productTypeRef: product.productType,
+		taxCategoryRef: product.taxCategory,
+		masterData: {
+			published: product.published,
+			hasStagedChanges: product.hasStagedChanges,
+			current: {
+				nameAllLocales: Object.entries(product.name).map(([locale, value]) => ({ locale, value })),
+				descriptionAllLocales: Object.entries(product.description).map(([locale, value]) => ({ locale, value })),
+				slugAllLocales: Object.entries(product.slug).map(([locale, value]) => ({ locale, value })),
+				searchKeywords: [],
+				categoryOrderHints: [],
+				categoriesRef: product.categories,
+				masterVariant: variant,
+				variants: product.variants
+			}
+		}
+	}
+}
+
 export const ctoolsSearchResult = (
 	total: number,
 	pageSize: number,

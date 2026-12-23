@@ -208,7 +208,14 @@ export class CommerceCodec implements CommerceAPI {
 	 */
 	// defined in terms of getProducts()
 	async getProduct(args: GetCommerceObjectArgs): Promise<Product> {
-		return _.first(await this.getProducts({ ...args, productIds: args.id }))
+		const id = typeof args.id === 'string' ? args.id : undefined
+		if (args.id !== undefined && id === undefined) {
+			throw new CodecError(CodecErrorType.IncorrectArguments, {
+				message: 'Composite Product and Variant identifiers are not supported by this codec.'
+			})
+		}
+
+		return _.first(await this.getProducts({ ...args, productIds: id }))
 	}
 
 	/**

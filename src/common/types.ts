@@ -98,9 +98,17 @@ export type CommonArgs = {
  * Common method arguments for fetching a commerce object.
  */
 export type GetCommerceObjectArgs = CommonArgs & {
-	id?: string
+	id?: ProductIdentifierValue
 	slug?: string
 	identifier?: IdentifierConfig
+}
+
+/**
+ * Persisted Product and Variant identifier.
+ */
+export type ProductIdentifierValue = string | {
+	id: string
+	variant: string
 }
 
 /**

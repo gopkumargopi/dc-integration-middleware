@@ -17,7 +17,7 @@ See the [CORS](../../../README.md#cors-support-table) / [Server](../../../README
         "language": "<language to prioritise>",
         "client_id": "<ct client id>",
         "client_secret": "<ct client secret>",
-        "auth_url": "<ct auth url",
+        "auth_url": "<ct auth url>",
         "api_url": "<ct api url>",
         "scope": "<list of scopes>"
     }
@@ -42,30 +42,60 @@ You can then access the credentials (one time) with all the required properties:
 
 ![](../../media/commercetoolsC.png)
 
-> Note: This integration uses the [Product Projection Search API HTTP API](https://docs.commercetools.com/api/projects/products-search) from CommerceTools. Please follow steps in their documentation to ensure that this is enabled (ie indexing enabled)
+> Note: Product discovery uses the commercetools GraphQL
+> [Product Search API](https://docs.commercetools.com/api/graphql/product-search).
+> Enable Product Search for the Project and allow indexing to complete before
+> using keyword or category discovery. The deprecated
+> `/product-projections/search` API is not used as a fallback.
 
 ## Product and variant identifiers
 
-For `getProducts`, Commercetools supports Product ID/key lookup and Variant
-ID/key/SKU lookup when an `identifier` configuration is supplied. Product and
-Variant keys are included in normalized results for configured requests.
+The public Commerce API and `codec_params` shape are unchanged. Existing
+Product ID lookups continue to work, while runtime requests can select Product
+key/ID or Variant key/SKU lookup through the accepted `identifier` argument:
 
 ```ts
 await commerceApi.getProducts({
     productIds: 'product-key,another-product-key',
     identifier: {
         value: 'product',
-        product: 'key',
-        variant: 'key'
+        product: 'key'
     }
 })
 ```
 
-Set `value` to `variant` to look up the requested values by the configured
-Variant identifier. Results retain the requested order and missing values are
-returned as `null`. A Product UUID is retried as a Product ID so content saved
-before changing to keys can still be reloaded.
+Exact Product key/ID and Variant SKU reloads use GraphQL `product` queries.
+Variant key reloads use GraphQL Product Search to prove that the
+Product-scoped key is unique. Keyword and category discovery also use
+`productsSearch` and hydrate the matching Product data in the same request.
+Results retain search order.
+Product Search requests are paginated in batches of at most 100 entities and
+remain within the `offset + limit <= 10000` boundary. The returned `total` is
+also capped at 10,000. Category-tree requests use the same 10,000-entity cap
+and never request an offset at that ceiling.
 
-Commercetools search requests are capped at 10,000 entities. Pagination stops
-at that ceiling and never requests an offset beyond it; the returned `total` is
-also capped at 10,000.
+Variant IDs are scoped to a Product. New persisted selections must use a
+globally unique Variant key/SKU, or an object containing both Product key/ID and
+Variant ID:
+
+```ts
+await commerceApi.getProduct({
+    id: {
+        id: 'product-id',
+        variant: '1'
+    },
+    identifier: {
+        value: 'variant',
+        product: 'id',
+        variant: 'id'
+    }
+})
+```
+
+A legacy bare Variant ID is reloaded only if it identifies exactly one Product.
+An ambiguous value fails with an actionable reselection error. A legacy Product
+UUID is retried as a Product ID when a configured key lookup does not find it.
+
+The credentials in `codec_params` remain server-side middleware configuration.
+This migration does not mutate persisted configuration and does not introduce a
+new public credential or profile contract.

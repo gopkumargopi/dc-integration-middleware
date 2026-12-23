@@ -34,14 +34,4 @@ export const customerGroupsRequest = {
 	url: 'https://api.europe-west1.gcp.commercetools.com/test/customer-groups?offset=0&limit=20',
 }
 
-export const searchRequest = (filter: string) => ({
-	config: {
-		baseURL: 'https://api.europe-west1.gcp.commercetools.com/test',
-		headers: {
-			Authorization: 'Bearer token',
-		},
-		method: 'GET',
-		url: `/product-projections/search?${filter}`
-	},
-	url: `https://api.europe-west1.gcp.commercetools.com/test/product-projections/search?${filter}`
-})
+export const graphQlUrl = 'https://api.europe-west1.gcp.commercetools.com/test/graphql'
